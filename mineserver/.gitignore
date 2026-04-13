@@ -1,0 +1,8 @@
+.DS_Store
+plugins/*.jar
+plugins/.paper-remapped/
+plugins/bStats/
+plugins/spark/
+plugins/CoreProtect/.license
+plugins/CoreProtect/database.db
+plugins/CoreProtect/language.yml
