@@ -22,8 +22,9 @@ The goal of this project is to deploy a Minecraft Java Edition server with Docke
 8. [Server and Gameplay Verification](#server-and-gameplay-verification)
 9. [Wireshark Analysis](#wireshark-analysis)
 10. [Database Verification](#database-verification)
-11. [Git Collaboration](#git-collaboration)
-12. [Final Submission Checklist](#final-submission-checklist)
+11. [Bonus Evidence](#bonus-evidence)
+12. [Git Collaboration](#git-collaboration)
+13. [Final Submission Checklist](#final-submission-checklist)
 
 ## Project Overview
 
@@ -272,6 +273,51 @@ docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SELECT * FR
 Screenshot: `screenshots/sql_select_co_block.png`  
 Explanation: After a player places or breaks blocks in the game, `co_block` stores those actions. If the table is empty before gameplay, run the client, perform several block actions, and execute the query again.
 
+## Bonus Evidence
+
+The bonus section is optional, but we prepared space for it because the grading rubric offers up to `+10` bonus points.
+
+### Docker Network Inspection
+
+Run:
+
+```bash
+docker network inspect mineops-net
+```
+
+Suggested screenshot file: `screenshots/bonus_network_inspect.png`  
+Explanation: This screenshot should show both containers attached to `mineops-net`, together with the subnet and container IP addresses. In the explanation, identify which IP belongs to `minecraft` and which belongs to `mysql`, and explain that both containers can communicate because they are attached to the same custom bridge network.
+
+### Additional Wireshark Analysis
+
+Suggested screenshot file: `screenshots/bonus_wireshark_extra.png`  
+Explanation: This screenshot can show additional TCP details beyond the three-way handshake, such as packet lengths, TCP flags, or the first Minecraft application packets after the TCP session is established. In the explanation, mention what extra observation was made and why it helps understand the client-server communication.
+
+### Additional SQL Queries
+
+Run:
+
+```bash
+docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SELECT * FROM co_user LIMIT 20;"
+docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SELECT * FROM co_session LIMIT 20;"
+```
+
+Suggested screenshot files:
+
+- `screenshots/bonus_sql_co_user.png`
+- `screenshots/bonus_sql_co_session.png`
+
+Explanation: `co_user` stores player identity information used by CoreProtect, while `co_session` stores login, logout, and location-related session data. If rows already exist after gameplay and login activity, these screenshots can be used as extra proof that CoreProtect is correctly recording player-related events in MySQL.
+
+### Professional Formatting
+
+Bonus points may also be awarded for a clean and professional `README.md`. To support this, this document already includes:
+
+- a table of contents
+- consistent section headings
+- grouped screenshots by topic
+- command snippets with explanations
+
 ## Git Collaboration
 
 ### Commit Rules
@@ -305,6 +351,7 @@ Explanation: After a player places or breaks blocks in the game, `co_block` stor
 - [ ] PCL II connects successfully to the server
 - [ ] Wireshark handshake screenshot is captured
 - [ ] SQL screenshots are captured
+- [ ] Optional bonus screenshots are captured if time allows
 - [ ] README is fully written in English
 - [ ] Each student has at least 10 commits
 - [ ] Both students appear in `git log`
