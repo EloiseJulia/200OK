@@ -267,11 +267,11 @@ Explanation: The `SHOW TABLES;` result confirms that CoreProtect successfully cr
 Run:
 
 ```bash
-docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SELECT * FROM co_block LIMIT 20;"
+docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SELECT * FROM co_block ORDER BY rowid DESC LIMIT 10;"
 ```
 
 Screenshot: `screenshots/sql_select_co_block.png`  
-Explanation: After a player places or breaks blocks in the game, `co_block` stores those actions. If the table is empty before gameplay, run the client, perform several block actions, and execute the query again.
+Explanation: After a player places or breaks blocks in the game, `co_block` stores those actions. The query is ordered by `rowid DESC` so that the most recent records appear first, and `LIMIT 10` keeps the result short and focused on the latest gameplay evidence.
 
 ## Bonus Evidence
 
@@ -298,8 +298,8 @@ Explanation: This screenshot can show additional TCP details beyond the three-wa
 Run:
 
 ```bash
-docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SELECT * FROM co_user LIMIT 20;"
-docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SELECT * FROM co_session LIMIT 20;"
+docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SELECT * FROM co_user ORDER BY rowid DESC LIMIT 10;"
+docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SELECT * FROM co_session ORDER BY rowid DESC LIMIT 10;"
 ```
 
 Suggested screenshot files:
