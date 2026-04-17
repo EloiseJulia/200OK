@@ -246,39 +246,39 @@ This section is organized to match the grading rubric. Each evidence item should
 #### Minecraft Server Logs
 
 Screenshot: `screenshots/logs_minecraft.png`  
-Explanation: The startup log should show Paper initialization, CoreProtect loading, and the final `Done (...)!` line proving the server is ready to accept connections on TCP `25565`.
+Explanation: The startup logs confirm that the Paper server initialized correctly. The crucial `Done (Xs)!` message indicates the server is listening on TCP port `25565`. We can also observe that CoreProtect was successfully injected during the server boot process.
 
 #### MySQL Logs
 
 Screenshot: `screenshots/logs_mysql.png`  
-Explanation: The MySQL log should show a successful startup and readiness to accept connections, confirming that the database backend is available before CoreProtect attempts to connect.
+Explanation: The MySQL logs show that the database engine started successfully and is ready to accept connections. The `X Plugin ready` and port `3306` initialization confirm that the backend storage for CoreProtect is fully operational.
 
 #### CoreProtect Connection Logs
 
 Screenshot: `screenshots/logs_coreprotect.png`  
-Explanation: The relevant lines should include CoreProtect startup, Hikari connection pool initialization, and `Using MySQL for data storage.` to prove that the plugin is not falling back to SQLite.
+Explanation: By filtering the logs for "CoreProtect", we confirm that the plugin has established a connection to the MySQL database. The logs explicitly state `Using MySQL for data storage`, proving that our custom configuration correctly overrode the default SQLite engine.
 
 ### Server and Gameplay Verification
 
 #### Docker Compose Status
 
 Screenshot: `screenshots/docker_compose_ps.png`  
-Explanation: This screenshot shows both containers in the same Compose project and confirms service health and the exposed Minecraft server port.
+Explanation: The `docker compose ps` command output shows both the `minecraft` and `mysql` containers as `Up` and `healthy`. This confirms that our network stack and health checks are working, with port `25565` successfully exposed to the host for external connections.
 
 #### Client Connection
 
 Screenshot: `screenshots/launcher_connection.png`  
-Explanation: This screenshot should show the multiplayer server list with the local server entry visible and reachable through `localhost:25565`.
+Explanation: The Minecraft launcher (HMCL/PCL II) successfully discovers the server at `localhost:25565`. The low latency (ping) and the server's MOTD indicate a stable TCP connection between the client and the Dockerized server.
 
 #### In-Game Actions
 
 Screenshot: `screenshots/ingame_actions.png`  
-Explanation: This image should show the player inside the server world after joining successfully. The actions performed in the world are later matched to SQL evidence from CoreProtect.
+Explanation: This screenshot records the exact moment our player interacted with the world. We performed specific actions (placing and breaking blocks) to generate audit logs, which were then verified in the database in the following steps.
 
 #### Docker DNS Resolution
 
 Screenshot: `screenshots/dns_resolution.png`  
-Explanation: Running `getent hosts mysql` inside the Minecraft container proves that Docker DNS can resolve the MySQL service name on `mineops-net`.
+Explanation: Executing `getent hosts mysql` inside the `minecraft` container returns the internal IP of the MySQL service. This proves that Docker's internal DNS is resolving the service name `mysql` within our custom `mineops-net` bridge network.
 
 ### Wireshark Analysis
 
@@ -287,36 +287,33 @@ Display filter used: `tcp.port == 25565`
 #### TCP 3-Way Handshake
 
 Screenshot: `screenshots/wireshark_handshake.png`  
-Explanation: The packet list should show the TCP `SYN`, `SYN-ACK`, and final `ACK` used to establish the connection before Minecraft application traffic is exchanged.
+Explanation: The capture reveals the standard TCP handshake: `SYN` from the client, `SYN-ACK` from the server, and a final `ACK` from the client. This establishes the reliable transport layer required for the Minecraft Java Edition protocol.
 
 #### Why Minecraft Uses TCP
 
-Minecraft Java Edition relies on TCP because world state, login flow, and interaction packets must be delivered reliably and in order.  
-Compared with an unreliable transport model, TCP reduces the risk of dropped or misordered gameplay events.
+Minecraft Java Edition utilizes TCP to ensure that every packet (world data, movement, and interactions) is delivered reliably and in the correct order. Unlike UDP, TCP handles packet loss and retransmission, which is vital for maintaining game state consistency between the server and the client.
 
 ### Database Verification
 
 #### Show CoreProtect Tables
 
 Run:
-
 ```bash
 docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SHOW TABLES;"
 ```
 
 Screenshot: `screenshots/sql_show_tables.png`  
-Explanation: The output should include tables such as `co_block`, `co_user`, and `co_session`, which confirms that CoreProtect created its schema successfully in MySQL.
+Explanation: The database query confirms that CoreProtect has successfully initialized its schema. We can see tables such as `co_block`, `co_user`, and `co_session`, which are essential for tracking player activities.
 
 #### Query Logged Block Actions
 
 Run:
-
 ```bash
 docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SELECT * FROM co_block ORDER BY rowid DESC LIMIT 10;"
 ```
 
 Screenshot: `screenshots/sql_select_co_block.png`  
-Explanation: The query is ordered by `rowid DESC` so the most recent gameplay evidence appears first. These rows should correspond to block placement or block breaking actions performed in-game.
+Explanation: This query fetches the 10 most recent block actions. The results match our in-game activities (placing/breaking blocks), showing the timestamp, player ID, and coordinates for each event. This provides final proof that the full pipeline from gameplay to MySQL is functional.
 
 ## Bonus Evidence
 
