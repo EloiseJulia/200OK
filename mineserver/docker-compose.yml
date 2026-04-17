@@ -13,12 +13,19 @@ services:
       - mysql-data:/var/lib/mysql
     networks:
       - mineops-net
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
 
   minecraft:
     image: itzg/minecraft-server
     container_name: minecraft
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy
     restart: unless-stopped
     ports:
       - "25565:25565"
@@ -35,6 +42,7 @@ services:
 
 networks:
   mineops-net:
+    name: mineops-net
     driver: bridge
 
 volumes:
