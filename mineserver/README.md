@@ -1,9 +1,9 @@
-# MineServer Final Exam
+# MineServer
 
-This repository contains our final exam project for the **Network Communication** course.  
-The goal of this project is to deploy a Minecraft Java Edition server with Docker Compose, connect the CoreProtect plugin to a MySQL database, test the server with a Minecraft Java launcher, and document the full networking workflow in English.
+> Final exam project for **Network Communication**.  
+> Deploy a Minecraft Java Edition server with Docker Compose, connect CoreProtect to MySQL, verify networking behavior, and document the full workflow in English.
 
-## Team Information
+## Team
 
 | Name | Student ID |
 | --- | --- |
@@ -12,30 +12,38 @@ The goal of this project is to deploy a Minecraft Java Edition server with Docke
 
 ## Table of Contents
 
-1. [Project Overview](#project-overview)
+1. [Project Snapshot](#project-snapshot)
 2. [Architecture](#architecture)
-3. [Repository Structure](#repository-structure)
-4. [Prerequisites](#prerequisites)
-5. [Setup Instructions](#setup-instructions)
-6. [External Download URLs](#external-download-urls)
-7. [Docker Logs](#docker-logs)
-8. [Server and Gameplay Verification](#server-and-gameplay-verification)
-9. [Wireshark Analysis](#wireshark-analysis)
-10. [Database Verification](#database-verification)
-11. [Bonus Evidence](#bonus-evidence)
-12. [Git Collaboration](#git-collaboration)
-13. [Final Submission Checklist](#final-submission-checklist)
+3. [Highlights](#highlights)
+4. [Repository Layout](#repository-layout)
+5. [Quick Start](#quick-start)
+6. [Configuration Summary](#configuration-summary)
+7. [External Downloads](#external-downloads)
+8. [Verification Matrix](#verification-matrix)
+9. [Evidence Guide](#evidence-guide)
+10. [Bonus Evidence](#bonus-evidence)
+11. [Git Collaboration](#git-collaboration)
+12. [Final Submission Checklist](#final-submission-checklist)
 
-## Project Overview
+## Project Snapshot
 
-This project uses two Docker containers on the same custom bridge network:
+This project packages a small but complete multiplayer deployment workflow:
 
-- `minecraft` runs the Minecraft Java Edition server.
-- `mysql` stores CoreProtect logging data.
+- `minecraft` runs a **Paper** server on TCP `25565`.
+- `mysql` stores CoreProtect audit data in the `coreprotect` database.
+- `mineops-net` provides Docker DNS so the Minecraft container can reach MySQL as `mysql`.
+- `CoreProtect` records block activity and player session data.
+- `HMCL` on macOS is used as the Minecraft Java launcher for local testing. If the instructor follows the original wording strictly, this step corresponds to the required game client role described as PCL II.
 
-The Minecraft server listens on TCP port `25565`.  
-The CoreProtect plugin records player actions such as block placement and block breaking, then writes those records into the MySQL database.  
-Because our testing machine is macOS `arm64`, we use **HMCL** as the Minecraft Java Edition launcher for connection testing. If the instructor requires the original exam wording, this role corresponds to the game client step described as PCL II in the subject file.
+### Stack at a Glance
+
+| Layer | Choice | Why it matters |
+| --- | --- | --- |
+| Game server | `itzg/minecraft-server` with `TYPE=PAPER` | Paper is required for plugin support |
+| Database | `mysql:8` | Stores CoreProtect data in MySQL instead of SQLite |
+| Plugin | CoreProtect Community Edition v23.1 | Records block actions and player events |
+| Network | Custom bridge `mineops-net` | Enables container-to-container DNS resolution |
+| Client | HMCL on macOS arm64 | Connects to `localhost:25565` for gameplay testing |
 
 ## Architecture
 
@@ -50,13 +58,22 @@ flowchart LR
     end
 ```
 
-### Architecture Explanation
+### Architecture Notes
 
-Both containers are attached to the custom Docker bridge network `mineops-net`, which allows Docker DNS name resolution between services.  
-The Minecraft container exposes port `25565` to the host so that the Minecraft Java client can connect to the server.  
-The MySQL container exposes its service only inside the Docker network, and CoreProtect connects to it by using the hostname `mysql` on port `3306`.
+- The Minecraft container exposes `25565` to the host so a local Java client can connect through `localhost:25565`.
+- The MySQL container is private to Docker networking and is not exposed for public gameplay traffic.
+- CoreProtect uses the hostname `mysql` inside the Docker network, which is resolved by Docker DNS.
+- All gameplay evidence, SQL verification, and packet capture are tied to this same client-to-server flow.
 
-## Repository Structure
+## Highlights
+
+- Clean two-service deployment with Compose, health checks, explicit container names, and a named Docker network.
+- CoreProtect is configured for **MySQL**, not SQLite.
+- SQL verification is aligned with the grading rubric, including `SHOW TABLES;` and `SELECT * FROM co_block ORDER BY rowid DESC LIMIT 10;`.
+- The repository structure keeps binaries out of version control and documents exact download URLs for external tools.
+- The README is organized to support both exam grading and open-source style repository browsing.
+
+## Repository Layout
 
 ```text
 mineserver/
@@ -76,105 +93,117 @@ mineserver/
 │   ├── ingame_actions.png
 │   ├── wireshark_handshake.png
 │   ├── sql_show_tables.png
-│   └── sql_select_co_block.png
+│   ├── sql_select_co_block.png
+│   ├── bonus_network_inspect.png
+│   ├── bonus_wireshark_extra.png
+│   ├── bonus_sql_co_user.png
+│   └── bonus_sql_co_session.png
 ├── logs/
 │   ├── minecraft.log
 │   └── mysql.log
 └── README.md
 ```
 
-### Notes
+### Repository Rules
 
-- `CoreProtect.jar` must be placed in `plugins/` locally, but it must not be pushed to the repository.
-- `plugins/CoreProtect/config.yml` should be committed after the plugin generates it and after we update the MySQL settings.
-- Screenshots required by the exam should be stored in the `screenshots/` folder with clear filenames.
-- All deliverable files for this exam are stored under the `mineserver/` directory.
+- `CoreProtect.jar` must exist locally in `plugins/`, but it must **not** be committed.
+- `.gitignore` includes `plugins/*.jar` to prevent plugin binaries from entering the repository.
+- `plugins/CoreProtect/config.yml` is committed because it is part of the reproducible configuration.
+- All required evidence images are stored under `mineserver/screenshots/` using exact file names from the rubric.
 
-## Prerequisites
+## Quick Start
 
-Before running this project, the following tools must be installed:
-
-- Docker Desktop
-- Docker Compose
-- HMCL or another Minecraft Java Edition launcher
-- Wireshark
-- Git
-
-### Local Environment Status
-
-- `docker`: installed and working
-- `docker compose`: installed and working
-- client launcher used on this machine: HMCL for macOS arm64
-- `CoreProtect` plugin: loaded successfully on Paper
-- `MySQL` integration: verified through CoreProtect startup logs and table creation
-
-## Setup Instructions
-
-### Step 1. Start the basic services
-
-Run the following command:
+### 1. Start the services
 
 ```bash
 cd mineserver
 docker compose up -d
-```
-
-Check the container status:
-
-```bash
 docker compose ps
 ```
 
-Read the Minecraft logs:
+Expected result:
 
-```bash
-docker logs minecraft
-```
+- `minecraft` is running and eventually becomes `healthy`
+- `mysql` is running and eventually becomes `healthy`
 
-### Step 2. Verify MySQL and Docker DNS
-
-Check that the database exists:
+### 2. Verify infrastructure
 
 ```bash
 docker exec -it mysql mysql -u mineops -pmineops2025 -e "SHOW DATABASES;"
-```
-
-Check that the Minecraft container can resolve the MySQL container name:
-
-```bash
 docker exec minecraft getent hosts mysql
 ```
 
-### Step 3. Install and configure CoreProtect
+Expected result:
 
-1. Download `CoreProtect.jar` from the exact URL listed below.
-2. Place the JAR file into `./plugins/`.
+- `coreprotect` appears in `SHOW DATABASES;`
+- `getent hosts mysql` returns an IP address from the Docker bridge network
+
+### 3. Install CoreProtect locally
+
+1. Download `CoreProtect.jar` from the URL listed in [External Downloads](#external-downloads).
+2. Place the file in `mineserver/plugins/`.
 3. Restart the Minecraft service:
 
 ```bash
 docker compose restart minecraft
 ```
 
-4. After the plugin generates `plugins/CoreProtect/config.yml`, update it to use MySQL.
-5. Restart the Minecraft service again and confirm that CoreProtect connects to MySQL instead of SQLite.
+### 4. Configure CoreProtect for MySQL
 
-### Step 4. Connect with a Minecraft Java launcher
+Edit `plugins/CoreProtect/config.yml` so it uses:
 
-Use HMCL on macOS to connect to the server with the server address:
+- `use-mysql: true`
+- `mysql-host: mysql`
+- `mysql-port: 3306`
+- `mysql-database: coreprotect`
+- `mysql-username: mineops`
+- `mysql-password: mineops2025`
+
+Restart Minecraft again:
+
+```bash
+docker compose restart minecraft
+```
+
+### 5. Connect with a launcher and generate data
+
+Use HMCL on macOS to connect to:
 
 ```text
 localhost:25565
 ```
 
-Perform several in-game actions:
+Then perform in-game actions such as:
 
-- Place blocks
-- Break blocks
-- Interact with the world
+- placing blocks
+- breaking blocks
+- entering and leaving the world
 
-These actions will generate CoreProtect records in MySQL.
+These actions generate CoreProtect rows that can later be verified in MySQL.
 
-## External Download URLs
+## Configuration Summary
+
+### Docker Compose
+
+| Component | Key configuration |
+| --- | --- |
+| `minecraft` | `TYPE=PAPER`, `MODE=creative`, `ONLINE_MODE=FALSE`, `25565:25565`, `./plugins:/data/plugins` |
+| `mysql` | `mysql:8`, `MYSQL_DATABASE=coreprotect`, `MYSQL_USER=mineops`, named volume on `/var/lib/mysql` |
+| Network | custom bridge network `mineops-net` |
+| Startup order | `minecraft` depends on healthy `mysql` |
+
+### CoreProtect
+
+| Setting | Value |
+| --- | --- |
+| Storage backend | MySQL |
+| Host | `mysql` |
+| Port | `3306` |
+| Database | `coreprotect` |
+| Username | `mineops` |
+| Password | `mineops2025` |
+
+## External Downloads
 
 ### CoreProtect
 
@@ -191,67 +220,83 @@ These actions will generate CoreProtect records in MySQL.
 ### PCL II
 
 - Official website: `https://pcl2.aoe.top/`
-- Note: our actual macOS test client in this project is HMCL, because PCL II is intended for Windows environments.
+- Note: the exam wording mentions PCL II, but our macOS test environment uses HMCL as the launcher while preserving the same client-to-server verification goal.
 
-## Docker Logs
+## Verification Matrix
 
-### Minecraft Server Logs
+| Requirement | Command or action | Evidence file |
+| --- | --- | --- |
+| Compose deployment | `docker compose ps` | `screenshots/docker_compose_ps.png` |
+| Minecraft startup | `docker logs minecraft` | `screenshots/logs_minecraft.png` |
+| MySQL readiness | `docker logs mysql` | `screenshots/logs_mysql.png` |
+| CoreProtect MySQL connection | `docker logs minecraft | grep -i coreprotect` | `screenshots/logs_coreprotect.png` |
+| Docker DNS | `docker exec minecraft getent hosts mysql` | `screenshots/dns_resolution.png` |
+| Client reachability | HMCL multiplayer server list | `screenshots/launcher_connection.png` |
+| Gameplay evidence | join world and modify blocks | `screenshots/ingame_actions.png` |
+| TCP handshake | Wireshark on `lo0`, filter `tcp.port == 25565` | `screenshots/wireshark_handshake.png` |
+| CoreProtect schema | `SHOW TABLES;` | `screenshots/sql_show_tables.png` |
+| Logged block actions | `SELECT * FROM co_block ORDER BY rowid DESC LIMIT 10;` | `screenshots/sql_select_co_block.png` |
+
+## Evidence Guide
+
+This section is organized to match the grading rubric. Each evidence item should include both a screenshot and a short explanation.
+
+### Docker Logs
+
+#### Minecraft Server Logs
 
 Screenshot: `screenshots/logs_minecraft.png`  
-Explanation: The Minecraft container starts a Paper 1.21.11 server, loads the world, binds to TCP port `25565`, and prints `Done (...)!` when the server is ready to accept client connections.
+Explanation: The startup log should show Paper initialization, CoreProtect loading, and the final `Done (...)!` line proving the server is ready to accept connections on TCP `25565`.
 
-### MySQL Logs
+#### MySQL Logs
 
 Screenshot: `screenshots/logs_mysql.png`  
-Explanation: The MySQL container starts normally, initializes the `coreprotect` database, and remains available for connections from the Minecraft container on the internal Docker network.
+Explanation: The MySQL log should show a successful startup and readiness to accept connections, confirming that the database backend is available before CoreProtect attempts to connect.
 
-### CoreProtect Connection Logs
+#### CoreProtect Connection Logs
 
 Screenshot: `screenshots/logs_coreprotect.png`  
-Explanation: CoreProtect starts inside the Minecraft container, opens a HikariCP connection pool, connects to the MySQL service, and prints `Using MySQL for data storage.` after the database connection succeeds.
+Explanation: The relevant lines should include CoreProtect startup, Hikari connection pool initialization, and `Using MySQL for data storage.` to prove that the plugin is not falling back to SQLite.
 
-## Server and Gameplay Verification
+### Server and Gameplay Verification
 
-### Docker Compose Status
+#### Docker Compose Status
 
 Screenshot: `screenshots/docker_compose_ps.png`  
-Explanation: `docker compose ps` shows that both services are running under the same Compose project. The `minecraft` container is `healthy`, and the `mysql` container is `Up`, which confirms that the deployment is active.
+Explanation: This screenshot shows both containers in the same Compose project and confirms service health and the exposed Minecraft server port.
 
-### Client Connection
+#### Client Connection
 
 Screenshot: `screenshots/launcher_connection.png`  
-Explanation: We used HMCL on macOS to connect to `localhost:25565`. In the screenshot, the client should show the server address and successful connection to the local Docker-hosted Minecraft service on port `25565`.
+Explanation: This screenshot should show the multiplayer server list with the local server entry visible and reachable through `localhost:25565`.
 
-### In-Game Actions
+#### In-Game Actions
 
 Screenshot: `screenshots/ingame_actions.png`  
-Explanation: After the client joins the server, placing and breaking blocks should generate CoreProtect records that can later be verified in MySQL. Replace this text with the exact actions performed during the exam.
+Explanation: This image should show the player inside the server world after joining successfully. The actions performed in the world are later matched to SQL evidence from CoreProtect.
 
-### Docker DNS Resolution
+#### Docker DNS Resolution
 
 Screenshot: `screenshots/dns_resolution.png`  
-Explanation: Running `getent hosts mysql` inside the `minecraft` container returns the IP address of the `mysql` service, which proves that Docker DNS resolution works correctly on `mineops-net`.
+Explanation: Running `getent hosts mysql` inside the Minecraft container proves that Docker DNS can resolve the MySQL service name on `mineops-net`.
 
-## Wireshark Analysis
-
-### Capture Filter
+### Wireshark Analysis
 
 Display filter used: `tcp.port == 25565`
 
-### TCP 3-Way Handshake
+#### TCP 3-Way Handshake
 
 Screenshot: `screenshots/wireshark_handshake.png`  
-Explanation: The first packet is a TCP `SYN` from the client to the server, the second packet is a `SYN-ACK` from the server back to the client, and the third packet is the final `ACK` from the client. Together, these three packets establish the TCP connection before Minecraft application data is exchanged.
+Explanation: The packet list should show the TCP `SYN`, `SYN-ACK`, and final `ACK` used to establish the connection before Minecraft application traffic is exchanged.
 
-### Why Minecraft Uses TCP
+#### Why Minecraft Uses TCP
 
-Minecraft Java Edition uses TCP because the protocol requires reliable and ordered delivery of packets.  
-Important gameplay data such as login, world updates, and interactions must arrive in the correct order and without packet loss.  
-This is different from protocols that prefer lower latency over reliability.
+Minecraft Java Edition relies on TCP because world state, login flow, and interaction packets must be delivered reliably and in order.  
+Compared with an unreliable transport model, TCP reduces the risk of dropped or misordered gameplay events.
 
-## Database Verification
+### Database Verification
 
-### Show CoreProtect Tables
+#### Show CoreProtect Tables
 
 Run:
 
@@ -260,9 +305,9 @@ docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SHOW TABLES
 ```
 
 Screenshot: `screenshots/sql_show_tables.png`  
-Explanation: The `SHOW TABLES;` result confirms that CoreProtect successfully created its schema in MySQL. Tables such as `co_block`, `co_container`, `co_user`, and `co_world` prove that the plugin is writing to the `coreprotect` database instead of SQLite.
+Explanation: The output should include tables such as `co_block`, `co_user`, and `co_session`, which confirms that CoreProtect created its schema successfully in MySQL.
 
-### Query Logged Block Actions
+#### Query Logged Block Actions
 
 Run:
 
@@ -271,65 +316,36 @@ docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SELECT * FR
 ```
 
 Screenshot: `screenshots/sql_select_co_block.png`  
-Explanation: After a player places or breaks blocks in the game, `co_block` stores those actions. The query is ordered by `rowid DESC` so that the most recent records appear first, and `LIMIT 10` keeps the result short and focused on the latest gameplay evidence.
+Explanation: The query is ordered by `rowid DESC` so the most recent gameplay evidence appears first. These rows should correspond to block placement or block breaking actions performed in-game.
 
 ## Bonus Evidence
 
-The bonus section is optional, but we prepared space for it because the grading rubric offers up to `+10` bonus points.
+The grading rubric offers up to `+10` bonus points. The repository reserves the following evidence files for that section.
 
-### Docker Network Inspection
+| Bonus item | Command or source | Screenshot file |
+| --- | --- | --- |
+| Docker network inspection | `docker network inspect mineops-net` | `screenshots/bonus_network_inspect.png` |
+| Additional Wireshark view | same capture, extra packet analysis | `screenshots/bonus_wireshark_extra.png` |
+| Additional SQL: users | `SELECT * FROM co_user ORDER BY rowid DESC LIMIT 10;` | `screenshots/bonus_sql_co_user.png` |
+| Additional SQL: sessions | `SELECT * FROM co_session ORDER BY rowid DESC LIMIT 10;` | `screenshots/bonus_sql_co_session.png` |
 
-Run:
+### Bonus Notes
 
-```bash
-docker network inspect mineops-net
-```
-
-Suggested screenshot file: `screenshots/bonus_network_inspect.png`  
-Explanation: This screenshot should show both containers attached to `mineops-net`, together with the subnet and container IP addresses. In the explanation, identify which IP belongs to `minecraft` and which belongs to `mysql`, and explain that both containers can communicate because they are attached to the same custom bridge network.
-
-### Additional Wireshark Analysis
-
-Suggested screenshot file: `screenshots/bonus_wireshark_extra.png`  
-Explanation: This screenshot can show additional TCP details beyond the three-way handshake, such as packet lengths, TCP flags, or the first Minecraft application packets after the TCP session is established. In the explanation, mention what extra observation was made and why it helps understand the client-server communication.
-
-### Additional SQL Queries
-
-Run:
-
-```bash
-docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SELECT * FROM co_user ORDER BY rowid DESC LIMIT 10;"
-docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SELECT * FROM co_session ORDER BY rowid DESC LIMIT 10;"
-```
-
-Suggested screenshot files:
-
-- `screenshots/bonus_sql_co_user.png`
-- `screenshots/bonus_sql_co_session.png`
-
-Explanation: `co_user` stores player identity information used by CoreProtect, while `co_session` stores login, logout, and location-related session data. If rows already exist after gameplay and login activity, these screenshots can be used as extra proof that CoreProtect is correctly recording player-related events in MySQL.
-
-### Professional Formatting
-
-Bonus points may also be awarded for a clean and professional `README.md`. To support this, this document already includes:
-
-- a table of contents
-- consistent section headings
-- grouped screenshots by topic
-- command snippets with explanations
+- `bonus_network_inspect.png` should show both containers attached to `mineops-net` together with subnet and per-container IP information.
+- `bonus_wireshark_extra.png` should highlight packet lengths, flags, or early Minecraft application traffic beyond the three-way handshake.
+- `bonus_sql_co_user.png` should show player identity data.
+- `bonus_sql_co_session.png` should show login or session-related rows.
 
 ## Git Collaboration
 
-### Commit Rules
+### Collaboration Rules
 
-- The exam requires at least 5 commits, but our collaboration plan targets at least 20 commits in total
-- Each student should create at least 10 commits
-- Use English commit messages
-- Make sure both students create commits
-- Before submitting, ensure the final review branch shows commits from both students in `git log`
-- Configure Git with English name and student ID email format before committing
+- The exam requires at least 5 commits, but this repository is organized to support a much richer and more traceable history.
+- Both students should appear in `git log` on the final submission branch.
+- Commit messages must be written in English and should follow the format `<type>: <short description>`.
+- Git identities should use English names and student-ID-based email addresses.
 
-### Suggested Commit Plan
+### Suggested Commit Categories
 
 1. `chore: add mineserver base structure`
 2. `feat: add docker compose services and custom network`
@@ -346,15 +362,13 @@ Bonus points may also be awarded for a clean and professional `README.md`. To su
 
 - [ ] Docker Desktop is installed and working
 - [ ] `docker compose up -d` starts without errors
-- [ ] Both containers run on `mineops-net`
-- [ ] `CoreProtect.jar` is downloaded locally but not committed
+- [ ] `minecraft` and `mysql` both run on `mineops-net`
+- [ ] `CoreProtect.jar` exists locally but is not committed
 - [ ] `plugins/CoreProtect/config.yml` is configured for MySQL
-- [ ] HMCL on macOS or PCL II on Windows connects successfully to the server
-- [ ] Wireshark handshake screenshot is captured
-- [ ] SQL screenshots are captured
+- [ ] HMCL on macOS or PCL II on Windows can connect to the local server
+- [ ] Required screenshots are stored in `mineserver/screenshots/`
 - [ ] Optional bonus screenshots are captured if time allows
-- [ ] README is fully written in English
-- [ ] Each student has at least 10 commits
-- [ ] Both students appear in `git log` on the final submission branch
-- [ ] Repository is pushed to Gitee
-- [ ] Repository link is sent to the instructor before the exam ends
+- [ ] README remains fully written in English
+- [ ] Both students appear in `git log` on the final branch
+- [ ] The repository is pushed to Gitee
+- [ ] The repository link is sent to the instructor before the exam ends
