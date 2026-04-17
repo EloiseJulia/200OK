@@ -332,13 +332,13 @@ Bonus points may also be awarded for a clean and professional `README.md`. To su
 ### Suggested Commit Plan
 
 1. `chore: add mineserver base structure`
-2. `docs: add deployment guide and readme draft`
-3. `feat: add helper scripts for deployment checks`
-4. `feat: improve compose startup reliability`
-5. `feat: configure coreprotect mysql integration`
-6. `docs: add exported minecraft and mysql logs`
-7. `docs: add deployment evidence screenshots`
-8. `docs: add gameplay and sql screenshots`
+2. `feat: add docker compose services and custom network`
+3. `feat: configure coreprotect mysql integration`
+4. `docs: add readme setup instructions and download links`
+5. `docs: add exported minecraft and mysql logs`
+6. `docs: add compose status and dns verification evidence`
+7. `docs: add launcher connection and gameplay evidence`
+8. `docs: add database verification screenshots`
 9. `docs: add wireshark handshake analysis`
 10. `docs: finalize exam report and submission checklist`
 
