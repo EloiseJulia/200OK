@@ -42,6 +42,7 @@ services:
 
 networks:
   mineops-net:
+    name: mineops-net
     driver: bridge
 
 volumes:
