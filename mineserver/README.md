@@ -326,6 +326,7 @@ Bonus points may also be awarded for a clean and professional `README.md`. To su
 - Each student should create at least 10 commits
 - Use English commit messages
 - Make sure both students create commits
+- Before submitting, ensure the final review branch shows commits from both students in `git log`
 - Configure Git with English name and student ID email format before committing
 
 ### Suggested Commit Plan
@@ -348,12 +349,12 @@ Bonus points may also be awarded for a clean and professional `README.md`. To su
 - [ ] Both containers run on `mineops-net`
 - [ ] `CoreProtect.jar` is downloaded locally but not committed
 - [ ] `plugins/CoreProtect/config.yml` is configured for MySQL
-- [ ] PCL II connects successfully to the server
+- [ ] HMCL on macOS or PCL II on Windows connects successfully to the server
 - [ ] Wireshark handshake screenshot is captured
 - [ ] SQL screenshots are captured
 - [ ] Optional bonus screenshots are captured if time allows
 - [ ] README is fully written in English
 - [ ] Each student has at least 10 commits
-- [ ] Both students appear in `git log`
+- [ ] Both students appear in `git log` on the final submission branch
 - [ ] Repository is pushed to Gitee
 - [ ] Repository link is sent to the instructor before the exam ends
