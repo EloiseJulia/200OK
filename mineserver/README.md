@@ -49,12 +49,20 @@ This project packages a small but complete multiplayer deployment workflow:
 
 ```mermaid
 flowchart LR
-    Client[HMCL Client on macOS] -->|TCP 25565| MC[Minecraft Container]
+    Client[HMCL Client on macOS] -->|localhost:25565| Port[Host Port 25565]
+    Port -->|25565:25565| MC[Minecraft Container]
     MC -->|Docker DNS: mysql:3306| DB[MySQL Container]
+    Plugins[./plugins bind mount] -->|/data/plugins| MC
+    MySQLVolume[mysql-data named volume] -->|/var/lib/mysql| DB
 
     subgraph DockerHost[Docker Host]
-        MC
-        DB
+        subgraph Net[mineops-net custom bridge network]
+            MC
+            DB
+        end
+        Port
+        Plugins
+        MySQLVolume
     end
 ```
 
@@ -63,6 +71,7 @@ flowchart LR
 - The Minecraft container exposes `25565` to the host so a local Java client can connect through `localhost:25565`.
 - The MySQL container is private to Docker networking and is not exposed for public gameplay traffic.
 - CoreProtect uses the hostname `mysql` inside the Docker network, which is resolved by Docker DNS.
+- The plugin JAR and generated configuration are mounted through `./plugins:/data/plugins`, while MySQL persists data in the `mysql-data` volume.
 - All gameplay evidence, SQL verification, and packet capture are tied to this same client-to-server flow.
 
 ## Highlights
@@ -263,7 +272,7 @@ Explanation: By filtering the logs for "CoreProtect", we confirm that the plugin
 #### Docker Compose Status
 
 Screenshot: `screenshots/docker_compose_ps.png`  
-Explanation: The `docker compose ps` command output shows both the `minecraft` and `mysql` containers as `Up` and `healthy`. This confirms that our network stack and health checks are working, with port `25565` successfully exposed to the host for external connections.
+Explanation: The `docker compose ps` output lists both services in the same Compose project. The screenshot shows `minecraft` mapped to host port `25565` and `mysql` running in the same stack, which confirms that both containers are active and the Paper server is reachable from the host.
 
 #### Client Connection
 
@@ -287,7 +296,7 @@ Display filter used: `tcp.port == 25565`
 #### TCP 3-Way Handshake
 
 Screenshot: `screenshots/wireshark_handshake.png`  
-Explanation: The capture reveals the standard TCP handshake: `SYN` from the client, `SYN-ACK` from the server, and a final `ACK` from the client. This establishes the reliable transport layer required for the Minecraft Java Edition protocol.
+Explanation: The screenshot shows the complete TCP three-way handshake on the loopback interface. Packet `70293` is the client `SYN` from ephemeral port `60916` to server port `25565`, packet `70294` is the server `SYN-ACK`, and packet `70295` is the final client `ACK`. Because the test runs through `localhost`, both source and destination IPs appear as `127.0.0.1`, while the port numbers identify the client and server roles.
 
 #### Why Minecraft Uses TCP
 
@@ -303,7 +312,7 @@ docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SHOW TABLES
 ```
 
 Screenshot: `screenshots/sql_show_tables.png`  
-Explanation: The database query confirms that CoreProtect has successfully initialized its schema. We can see tables such as `co_block`, `co_user`, and `co_session`, which are essential for tracking player activities.
+Explanation: The database query confirms that CoreProtect has successfully initialized its schema in MySQL. The screenshot includes `co_block` for block placement and break events, `co_user` for player identity mapping, and `co_session` for login or session history, which are the key tables required by the rubric.
 
 #### Query Logged Block Actions
 
@@ -313,7 +322,7 @@ docker exec -it mysql mysql -u mineops -pmineops2025 coreprotect -e "SELECT * FR
 ```
 
 Screenshot: `screenshots/sql_select_co_block.png`  
-Explanation: This query fetches the 10 most recent block actions. The results match our in-game activities (placing/breaking blocks), showing the timestamp, player ID, and coordinates for each event. This provides final proof that the full pipeline from gameplay to MySQL is functional.
+Explanation: This query fetches the 10 most recent block actions from `co_block`. In the screenshot, `rowid` shows the newest records first, `time` stores the event timestamp, `user` identifies which player generated the event, `x`, `y`, and `z` show the world coordinates, and `action` distinguishes the logged block operation. These rows correspond to the in-game block placement and block breaking actions performed during testing, which proves that gameplay activity was successfully written into MySQL through CoreProtect.
 
 ## Bonus Evidence
 
