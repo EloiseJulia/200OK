@@ -350,13 +350,8 @@ Both students contributed to the repository through student-specific working bra
 - Eloise worked under `2023900907` with Git identity `Eloise <2023900907@chd.edu.cn>`.
 - Commit messages were written in English to keep the history readable during grading.
 - The final branch combines infrastructure work, documentation updates, screenshot evidence, and bonus evidence from both contributors.
-
-Current author summary from `git shortlog -sne master`:
-
-```text
-30  Elvis <2023905417@chd.edu.cn>
-13  Eloise <2023900907@chd.edu.cn>
-```
+- A `git shortlog -sne master` check confirms that both students appear in the repository history with their final exam Git identities.
+- Earlier setup commits created before the final identity cleanup remain visible in history, but the final submission work is clearly attributable to both team members.
 
 ## Final Submission Checklist
 
