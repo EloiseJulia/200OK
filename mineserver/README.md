@@ -277,7 +277,7 @@ Explanation: The `docker compose ps` output lists both services in the same Comp
 #### Client Connection
 
 Screenshot: `screenshots/launcher_connection.png`  
-Explanation: The Minecraft launcher (HMCL/PCL II) successfully discovers the server at `localhost:25565`. The low latency (ping) and the server's MOTD indicate a stable TCP connection between the client and the Dockerized server.
+Explanation: This combined screenshot shows both the configured server address and the successful multiplayer discovery result. The top half confirms that the launcher was configured to use `localhost:25565`, while the bottom half shows the server entry online in the multiplayer list with a healthy ping indicator and active player count.
 
 #### In-Game Actions
 
