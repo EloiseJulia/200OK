@@ -260,12 +260,12 @@ Explanation: The startup logs confirm that the Paper server initialized correctl
 #### MySQL Logs
 
 Screenshot: `screenshots/logs_mysql.png`  
-Explanation: The MySQL logs show that the database engine started successfully and is ready to accept connections. The `X Plugin ready` and port `3306` initialization confirm that the backend storage for CoreProtect is fully operational.
+Explanation: The MySQL logs show the full database bootstrap sequence, including initialization, temporary startup for schema creation, and the final server start. The key line is `ready for connections`, which confirms that MySQL is accepting client sessions. The same screenshot also shows the `X Plugin ready` message and the active `3306` listener, which together confirm that the container is healthy and ready to serve as CoreProtect's backend database. Because the service is already initialized when Minecraft starts, CoreProtect can connect without falling back to SQLite.
 
 #### CoreProtect Connection Logs
 
 Screenshot: `screenshots/logs_coreprotect.png`  
-Explanation: By filtering the logs for "CoreProtect", we confirm that the plugin has established a connection to the MySQL database. The logs explicitly state `Using MySQL for data storage`, proving that our custom configuration correctly overrode the default SQLite engine.
+Explanation: This filtered log view focuses only on the successful CoreProtect-to-MySQL startup path. `HikariPool-1 - Starting...` and `HikariPool-1 - Start completed.` show that the JDBC connection pool was created correctly. The line `CoreProtect Community Edition has been successfully enabled!` confirms that the plugin finished initialization without reverting to its default local database mode. Finally, `Using MySQL for data storage.` proves that our edited `config.yml` is active and that CoreProtect is writing its audit data to the MySQL container.
 
 ### Server and Gameplay Verification
 
@@ -277,7 +277,7 @@ Explanation: The `docker compose ps` output lists both services in the same Comp
 #### Client Connection
 
 Screenshot: `screenshots/launcher_connection.png`  
-Explanation: This combined screenshot shows both the configured server address and the successful multiplayer discovery result. The top half confirms that the launcher was configured to use `localhost:25565`, while the bottom half shows the server entry online in the multiplayer list with a healthy ping indicator and active player count.
+Explanation: This combined screenshot documents both configuration and reachability. The top half shows that the launcher was configured with the exact address `localhost:25565`, which matches the port published by Docker Compose. The bottom half then confirms that the client can resolve the local server entry, receive a successful status response, and display an active player count. Together, the two views prove that the HMCL client can reach the Paper server through the host port exposed by the `minecraft` container.
 
 #### In-Game Actions
 
@@ -287,7 +287,7 @@ Explanation: This screenshot records the exact moment our player interacted with
 #### Docker DNS Resolution
 
 Screenshot: `screenshots/dns_resolution.png`  
-Explanation: Executing `getent hosts mysql` inside the `minecraft` container returns the internal IP of the MySQL service. This proves that Docker's internal DNS is resolving the service name `mysql` within our custom `mineops-net` bridge network.
+Explanation: Executing `getent hosts mysql` inside the `minecraft` container returns the internal bridge-network IP address of the database service. This confirms that Docker's embedded DNS server can resolve the hostname `mysql` to the correct container without any manual `/etc/hosts` entry. That behavior is only guaranteed because both services share the custom bridge network `mineops-net`. As a result, CoreProtect can safely use `mysql` as its database host in `config.yml`.
 
 ### Wireshark Analysis
 
@@ -341,6 +341,26 @@ The grading rubric offers up to `+10` bonus points. The repository reserves the 
 - `bonus_wireshark_extra.png` should highlight packet lengths, flags, or early Minecraft application traffic beyond the three-way handshake.
 - `bonus_sql_co_user.png` should show player identity data.
 - `bonus_sql_co_session.png` should show login or session-related rows.
+
+### Docker Network Inspection
+
+Screenshot: `screenshots/bonus_network_inspect.png`  
+Explanation: The network inspection output shows that both `minecraft` and `mysql` are attached to the same named bridge network `mineops-net`. It also exposes the subnet and the per-container IP assignments, which explains why Docker DNS resolution works and why the Minecraft container can reach MySQL by service name.
+
+### Additional Wireshark View
+
+Screenshot: `screenshots/bonus_wireshark_extra.png`  
+Explanation: This second Wireshark view goes beyond the three-way handshake and shows the follow-up TCP exchange after the connection is established. The packet list highlights how application traffic continues over the same TCP session with `PSH, ACK` and `ACK` packets, which is consistent with Minecraft's reliable request-response communication model.
+
+### Additional SQL Query: `co_user`
+
+Screenshot: `screenshots/bonus_sql_co_user.png`  
+Explanation: The `co_user` table stores player identities and other actor names known to CoreProtect. The screenshot proves that the plugin is not only logging block events but is also maintaining the supporting identity mapping needed to interpret those events correctly.
+
+### Additional SQL Query: `co_session`
+
+Screenshot: `screenshots/bonus_sql_co_session.png`  
+Explanation: The `co_session` table records player login and logout activity together with world and coordinate information. These rows complement the `co_block` evidence by proving that CoreProtect also tracked session-level player activity during the same test workflow.
 
 ## Git Collaboration
 
