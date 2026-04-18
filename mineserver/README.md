@@ -341,3 +341,30 @@ The grading rubric offers up to `+10` bonus points. The repository reserves the 
 - `bonus_wireshark_extra.png` should highlight packet lengths, flags, or early Minecraft application traffic beyond the three-way handshake.
 - `bonus_sql_co_user.png` should show player identity data.
 - `bonus_sql_co_session.png` should show login or session-related rows.
+
+## Git Collaboration
+
+Both students contributed to the repository through student-specific working branches and then merged the final result into `master`.
+
+- Elvis worked under `2023905417` with Git identity `Elvis <2023905417@chd.edu.cn>`.
+- Eloise worked under `2023900907` with Git identity `Eloise <2023900907@chd.edu.cn>`.
+- Commit messages were written in English to keep the history readable during grading.
+- The final branch combines infrastructure work, documentation updates, screenshot evidence, and bonus evidence from both contributors.
+
+Current author summary from `git shortlog -sne master`:
+
+```text
+30  Elvis <2023905417@chd.edu.cn>
+13  Eloise <2023900907@chd.edu.cn>
+```
+
+## Final Submission Checklist
+
+- `mineserver/docker-compose.yml` defines both `minecraft` and `mysql` in the same Compose project.
+- `mineserver/.gitignore` excludes plugin binaries such as `plugins/*.jar`.
+- `mineserver/plugins/CoreProtect/config.yml` is committed with MySQL settings.
+- `mineserver/logs/minecraft.log` and `mineserver/logs/mysql.log` are included as exported runtime logs.
+- Required evidence screenshots are stored in `mineserver/screenshots/` using the rubric file names.
+- Bonus screenshots are included for Docker network inspection, extra Wireshark analysis, and additional SQL queries.
+- `CoreProtect.jar` is required locally for execution but is intentionally not committed.
+- The final English report is this file: `mineserver/README.md`.
